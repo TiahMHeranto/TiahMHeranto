@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 const MODEL = process.env.GEMMA_MODEL || 'gemma-4-31b-it'
 const KEY_NAMES = ['GEMINI_API_KEY', 'Gemini_key', 'Gemini-key', 'GEMINI_KEY']
@@ -45,16 +44,7 @@ function parseEnvFile(text: string): Record<string, string> {
 }
 
 function envFileCandidates(): string[] {
-  const candidates = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../.env')]
-
-  try {
-    const here = dirname(fileURLToPath(import.meta.url))
-    candidates.push(resolve(here, '../.env'), resolve(here, '../../.env'))
-  } catch {
-    // import.meta.url is unavailable in some runtimes; process.env still works.
-  }
-
-  return candidates
+  return [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../.env')]
 }
 
 export function readGeminiKey(): string | null {

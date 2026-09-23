@@ -76,7 +76,13 @@ async function requestDaikyReply(history: ChatMessage[]): Promise<string> {
     }),
   })
 
-  const payload = (await response.json()) as { text?: string; error?: string }
+  const raw = await response.text()
+  let payload: { text?: string; error?: string } = {}
+  try {
+    payload = raw ? (JSON.parse(raw) as { text?: string; error?: string }) : {}
+  } catch {
+    throw new Error(raw.replace(/\s+/g, ' ').trim().slice(0, 180) || 'Daiky could not reach Gemma.')
+  }
   if (!response.ok || !payload.text) {
     throw new Error(payload.error || 'Daiky could not reach Gemma.')
   }

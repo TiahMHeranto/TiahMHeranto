@@ -1,10 +1,5 @@
 import { generateDaikyReply, type DaikyTurn } from '../server/daiky'
 
-export const config = {
-  runtime: 'nodejs',
-  maxDuration: 60,
-}
-
 interface ApiRequest {
   method?: string
   body?: unknown
