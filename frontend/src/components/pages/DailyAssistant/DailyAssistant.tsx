@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import ReactMarkdown from 'react-markdown'
 import { riseItem } from '../../../motion/presets'
 import {
   FiCpu,
@@ -45,8 +46,7 @@ function formatTime(timestamp: number): string {
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  content:
-    "I'm Daiky. This preview wires up chat, voice, and file upload — no model or RAG pipeline behind me yet, so responses are canned for now.",
+  content: "I'm Daiky. Ask me something — replies come from Gemma 4.",
   attachments: [],
   timestamp: Date.now(),
 }
@@ -57,28 +57,30 @@ const SUGGESTIONS = [
   'Draft a project status update',
 ]
 
-const CANNED_REPLIES: Array<(context: string) => string> = [
-  (context) =>
-    `Local inference isn't connected in this preview — no Gemma model or RAG pipeline behind me yet. Once it's wired up, I'll actually reason about: "${context}"`,
-  (context) =>
-    `Noted. I'm running interface-only right now, no backend attached. This is where I'd respond to "${context}" once the reasoning engine lands.`,
-  () =>
-    "I can hear you, but there's no model attached yet — this build only wires up chat, voice, and file UI. Reasoning comes next.",
-]
+function messageForModel(message: ChatMessage): string {
+  const names = message.attachments.map((attachment) => attachment.name)
+  if (names.length === 0) return message.content
+  const note = `Attached file names only, contents were not uploaded: ${names.join(', ')}.`
+  return message.content ? `${message.content}\n\n${note}` : note
+}
 
-function getAssistantReply(userMessage: ChatMessage): string {
-  const rawContext = userMessage.content || userMessage.attachments[0]?.name || 'your message'
-  const context = rawContext.length > 60 ? `${rawContext.slice(0, 60)}…` : rawContext
-  const template = CANNED_REPLIES[Math.floor(Math.random() * CANNED_REPLIES.length)]
-  let reply = template(context)
+async function requestDaikyReply(history: ChatMessage[]): Promise<string> {
+  const response = await fetch('/api/daiky', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages: history
+        .filter((message) => message.id !== 'welcome')
+        .map((message) => ({ role: message.role, content: messageForModel(message) }))
+        .filter((message) => message.content.trim()),
+    }),
+  })
 
-  if (userMessage.attachments.length > 0) {
-    const subject =
-      userMessage.attachments.length === 1 ? 'the file' : `all ${userMessage.attachments.length} files`
-    reply += ` I also see ${subject} you attached — file analysis will work once RAG is in place.`
+  const payload = (await response.json()) as { text?: string; error?: string }
+  if (!response.ok || !payload.text) {
+    throw new Error(payload.error || 'Daiky could not reach Gemma.')
   }
-
-  return reply
+  return payload.text
 }
 
 function useSpeechRecognition(onResult: (text: string) => void) {
@@ -135,9 +137,9 @@ function StatusPill() {
       <motion.span
         animate={{ opacity: [1, 0.3, 1] }}
         transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        className="h-1.5 w-1.5 rounded-full bg-[var(--fg-faint)]"
+        className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
       />
-      Model Offline — UI Preview
+      Gemma 4
     </div>
   )
 }
@@ -192,7 +194,27 @@ function MessageBubble({ message }: { message: ChatMessage }) {
                 : 'border-[var(--border)] bg-[var(--content-bg)] text-[var(--fg-subtle)]'
             }`}
           >
-            {message.content}
+            {isUser ? (
+              message.content
+            ) : (
+              <ReactMarkdown
+                components={{
+                  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                  strong: ({ children }) => (
+                    <strong className="font-semibold text-[var(--fg)]">{children}</strong>
+                  ),
+                  ul: ({ children }) => <ul className="my-2 list-disc pl-4">{children}</ul>,
+                  ol: ({ children }) => <ol className="my-2 list-decimal pl-4">{children}</ol>,
+                  a: ({ href, children }) => (
+                    <a href={href} className="underline underline-offset-2">
+                      {children}
+                    </a>
+                  ),
+                }}
+              >
+                {message.content}
+              </ReactMarkdown>
+            )}
           </div>
         )}
         {message.attachments.length > 0 && (
@@ -239,6 +261,7 @@ interface ChatInputDockProps {
   onFileChange: (event: ChangeEvent<HTMLInputElement>) => void
   voiceSupported: boolean
   isListening: boolean
+  isBusy: boolean
   onToggleListening: () => void
 }
 
@@ -253,6 +276,7 @@ function ChatInputDock({
   onFileChange,
   voiceSupported,
   isListening,
+  isBusy,
   onToggleListening,
 }: ChatInputDockProps) {
   return createPortal(
@@ -328,7 +352,7 @@ function ChatInputDock({
               type="submit"
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
-              disabled={!inputValue.trim() && attachments.length === 0}
+              disabled={isBusy || (!inputValue.trim() && attachments.length === 0)}
               aria-label="Send message"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--btn-bg)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg-strong)] disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -363,7 +387,7 @@ function DailyAssistant() {
 
   function sendMessage(content: string, messageAttachments: Attachment[]) {
     const trimmed = content.trim()
-    if (!trimmed && messageAttachments.length === 0) return
+    if (isThinking || (!trimmed && messageAttachments.length === 0)) return
 
     const userMessage: ChatMessage = {
       id: createId(),
@@ -373,24 +397,27 @@ function DailyAssistant() {
       timestamp: Date.now(),
     }
 
-    setMessages((current) => [...current, userMessage])
+    const history = [...messages, userMessage]
+    setMessages(history)
     setInputValue('')
     setAttachments([])
     setIsThinking(true)
 
-    window.setTimeout(() => {
-      setMessages((current) => [
-        ...current,
-        {
-          id: createId(),
-          role: 'assistant',
-          content: getAssistantReply(userMessage),
-          attachments: [],
-          timestamp: Date.now(),
-        },
-      ])
-      setIsThinking(false)
-    }, 900 + Math.random() * 700)
+    void requestDaikyReply(history)
+      .then((content) => {
+        setMessages((current) => [
+          ...current,
+          { id: createId(), role: 'assistant', content, attachments: [], timestamp: Date.now() },
+        ])
+      })
+      .catch((error: unknown) => {
+        const content = error instanceof Error ? error.message : 'Daiky could not reach Gemma.'
+        setMessages((current) => [
+          ...current,
+          { id: createId(), role: 'assistant', content, attachments: [], timestamp: Date.now() },
+        ])
+      })
+      .finally(() => setIsThinking(false))
   }
 
   function handleSubmit(event: FormEvent) {
@@ -498,6 +525,7 @@ function DailyAssistant() {
         onFileChange={handleFileChange}
         voiceSupported={voiceSupported}
         isListening={isListening}
+        isBusy={isThinking}
         onToggleListening={toggleListening}
       />
     </div>

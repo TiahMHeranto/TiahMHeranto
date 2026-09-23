@@ -3,3 +3,4 @@
 *.html
 *.tmp
 *.jpg
+.env
