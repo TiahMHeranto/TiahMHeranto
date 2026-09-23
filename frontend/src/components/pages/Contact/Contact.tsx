@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { MouseEvent } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import { cardHover, riseItem, staggerContainer } from '../../../motion/presets'
 import { FaEnvelope, FaLinkedin, FaWhatsapp } from 'react-icons/fa'
 import { FiCheck, FiCopy } from 'react-icons/fi'
 import type { IconType } from 'react-icons'
@@ -114,8 +115,8 @@ function ContactTile({ channel }: { channel: ContactChannel }) {
       href={channel.href ?? undefined}
       target={channel.href?.startsWith('mailto:') ? undefined : '_blank'}
       rel="noreferrer"
-      whileHover={{ y: -3 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+      variants={riseItem}
+      whileHover={cardHover}
       className={`${sharedClassName} hover:border-[var(--border-hover)]`}
     >
       {content}
@@ -124,9 +125,15 @@ function ContactTile({ channel }: { channel: ContactChannel }) {
 }
 
 function Contact() {
+  const reduceMotion = useReducedMotion()
+
   return (
-    <div>
-      <div className="mb-8 border-b border-[var(--border)] pb-6">
+    <motion.div
+      variants={staggerContainer}
+      initial={reduceMotion ? false : 'hidden'}
+      animate="show"
+    >
+      <motion.div variants={riseItem} className="mb-8 border-b border-[var(--border)] pb-6">
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--fg-faint)]">
           // Contact
         </p>
@@ -137,14 +144,14 @@ function Contact() {
           Open channels for collaboration, opportunities, or just to talk shop about AI, security, or
           whatever's on the workbench. Pick whichever works best for you.
         </p>
-      </div>
+      </motion.div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div variants={staggerContainer} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {CHANNELS.map((channel) => (
           <ContactTile key={channel.key} channel={channel} />
         ))}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import { riseItem } from '../../../motion/presets'
 import {
   FiCpu,
   FiFileText,
@@ -450,18 +451,25 @@ function DailyAssistant() {
           ))}
 
           {showSuggestions && (
-            <div className="flex flex-wrap gap-2 pl-9">
+            <motion.div
+              className="flex flex-wrap gap-2 pl-9"
+              initial="hidden"
+              animate="show"
+              variants={{ show: { transition: { staggerChildren: 0.05 } } }}
+            >
               {SUGGESTIONS.map((suggestion) => (
-                <button
+                <motion.button
                   key={suggestion}
                   type="button"
+                  variants={riseItem}
+                  whileHover={{ y: -2 }}
                   onClick={() => setInputValue(suggestion)}
                   className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-xs text-[var(--fg-dim)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg-strong)]"
                 >
                   {suggestion}
-                </button>
+                </motion.button>
               ))}
-            </div>
+            </motion.div>
           )}
 
           <AnimatePresence>

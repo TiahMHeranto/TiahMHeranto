@@ -1,4 +1,6 @@
+import { motion, useReducedMotion } from 'framer-motion'
 import { FiAward, FiCode, FiCpu, FiGithub, FiLock, FiShield, FiSmartphone } from 'react-icons/fi'
+import { cardHover, riseItem, staggerContainer } from '../../../motion/presets'
 import rawProjectMarkdown from '../../../../../Project.md?raw'
 import { normalizeMarkdown, extractSection } from '../../../utils/markdown'
 
@@ -215,7 +217,10 @@ function AwardBanner() {
   if (!award.title) return null
 
   return (
-    <section className="scanlines mb-10 rounded-md border border-[var(--border-strong)] bg-[var(--panel-bg)] p-4 sm:p-5">
+    <motion.section
+      variants={riseItem}
+      className="scanlines mb-10 rounded-md border border-[var(--border-strong)] bg-[var(--panel-bg)] p-4 sm:p-5"
+    >
       <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--fg-faint)]">
         <FiAward className="h-3.5 w-3.5" />
         Award
@@ -238,7 +243,7 @@ function AwardBanner() {
           ))}
         </ul>
       )}
-    </section>
+    </motion.section>
   )
 }
 
@@ -262,7 +267,11 @@ function ProjectCard({ project }: { project: Project }) {
   const category = inferCategory(project.stack)
 
   return (
-    <article className="flex flex-col rounded-lg border border-[var(--border)] bg-[var(--content-bg)] p-4 sm:p-5">
+    <motion.article
+      variants={riseItem}
+      whileHover={cardHover}
+      className="flex flex-col rounded-lg border border-[var(--border)] bg-[var(--content-bg)] p-4 sm:p-5"
+    >
       <ProjectThumbnail number={project.number} category={category} />
 
       <div className="mt-4 flex items-baseline justify-between gap-2">
@@ -327,21 +336,27 @@ function ProjectCard({ project }: { project: Project }) {
           </span>
         )}
       </div>
-    </article>
+    </motion.article>
   )
 }
 
 function Projects() {
+  const reduceMotion = useReducedMotion()
+
   return (
-    <div>
+    <motion.div
+      variants={staggerContainer}
+      initial={reduceMotion ? false : 'hidden'}
+      animate="show"
+    >
       <ProjectsHeader />
       <AwardBanner />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div variants={staggerContainer} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((project) => (
           <ProjectCard key={project.number} project={project} />
         ))}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }
 

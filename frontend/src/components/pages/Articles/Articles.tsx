@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { cardHover, riseItem, staggerContainer } from '../../../motion/presets'
 import {
   FiCalendar,
   FiChevronLeft,
@@ -79,8 +80,8 @@ function ArticleCard({ article, onOpen }: { article: Article; onOpen: () => void
     <motion.button
       type="button"
       onClick={onOpen}
-      whileHover={{ y: -3 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+      variants={riseItem}
+      whileHover={cardHover}
       className="flex flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--content-bg)] text-left focus:outline-none focus-visible:border-[var(--border-hover)]"
     >
       <div className="relative h-40 overflow-hidden border-b border-[var(--border)] bg-[var(--btn-bg)] sm:h-44">
@@ -258,13 +259,20 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
 
 function Articles() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const reduceMotion = useReducedMotion()
   const selectedArticle = articles.find((article) => article.id === selectedId) ?? null
 
   return (
-    <div>
-      <ArticlesHeader />
+    <motion.div
+      variants={staggerContainer}
+      initial={reduceMotion ? false : 'hidden'}
+      animate="show"
+    >
+      <motion.div variants={riseItem}>
+        <ArticlesHeader />
+      </motion.div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.div variants={staggerContainer} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {articles.map((article) => (
           <ArticleCard
             key={article.id}
@@ -272,7 +280,7 @@ function Articles() {
             onOpen={() => setSelectedId(article.id)}
           />
         ))}
-      </div>
+      </motion.div>
 
       <AnimatePresence>
         {selectedArticle && (
@@ -283,7 +291,7 @@ function Articles() {
           />
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   )
 }
 

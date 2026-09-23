@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 
 export type PageKey = 'about' | 'projects' | 'daily-assistant' | 'articles' | 'contact'
@@ -138,19 +138,15 @@ function Menu({ currentPage, onPageChange }: MenuProps) {
                       <span className="mt-1 h-px w-0 bg-[var(--accent-2)] transition-all duration-300 group-hover:w-full" />
                     )}
 
-                    <AnimatePresence>
-                      {isActive && (
-                        <motion.span
-                          initial={{ opacity: 0, y: -4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-                          className="mt-1 font-mono text-xs text-[var(--accent-2)]"
-                        >
-                          ^
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-marker"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        className="mt-1 font-mono text-xs text-[var(--accent-2)]"
+                      >
+                        ^
+                      </motion.span>
+                    )}
                   </button>
                 </div>
               )

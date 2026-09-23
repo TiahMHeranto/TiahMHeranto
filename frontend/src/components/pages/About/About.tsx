@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import type { MouseEvent } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { riseItem, staggerContainer } from '../../../motion/presets'
 import {
   FiCheckCircle,
   FiCpu,
@@ -72,9 +73,15 @@ function parseMermaidTimeline(source: string): TimelineEntry[] {
 
 function Timeline({ entries }: { entries: TimelineEntry[] }) {
   return (
-    <ol className="relative my-2 space-y-6 border-l border-[var(--border)] pl-6">
+    <motion.ol
+      variants={staggerContainer}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, margin: '-40px' }}
+      className="relative my-2 space-y-6 border-l border-[var(--border)] pl-6"
+    >
       {entries.map((entry) => (
-        <li key={entry.period} className="relative">
+        <motion.li key={entry.period} variants={riseItem} className="relative">
           <span className="absolute -left-[1.65rem] top-1 h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg)]" />
           <p className="font-mono text-sm font-bold text-[var(--fg-strong)] sm:text-base">
             {entry.period}
@@ -90,9 +97,9 @@ function Timeline({ entries }: { entries: TimelineEntry[] }) {
               </li>
             ))}
           </ul>
-        </li>
+        </motion.li>
       ))}
-    </ol>
+    </motion.ol>
   )
 }
 
@@ -239,8 +246,10 @@ function CornerBrackets() {
 
 function Hero() {
   return (
-    <section className="mb-10 grid gap-8 border-b border-[var(--border)] pb-10 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-10">
-
+    <motion.section
+      variants={riseItem}
+      className="mb-10 grid gap-8 border-b border-[var(--border)] pb-10 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-10"
+    >
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--fg-faint)]">
@@ -253,20 +262,20 @@ function Hero() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+        <motion.div variants={staggerContainer} className="grid grid-cols-2 gap-x-4 gap-y-5">
           {profileStats.map((stat) => (
-            <div key={stat.label}>
+            <motion.div key={stat.label} variants={riseItem}>
               <p className="font-mono text-2xl font-bold text-[var(--fg-strong)] sm:text-3xl">
                 {stat.value}
               </p>
               <p className="font-mono text-[9px] uppercase tracking-widest text-[var(--fg-faint)] sm:text-[10px]">
                 {stat.label}
               </p>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </motion.section>
   )
 }
 
@@ -307,7 +316,7 @@ function IdentityCard() {
   const email = getFieldValue(personalInfo, 'Email')
 
   return (
-    <section className="mb-10" style={{ perspective: 1200 }}>
+    <motion.section variants={riseItem} className="mb-10" style={{ perspective: 1200 }}>
       <motion.div
         onMouseMove={onMouseMove}
         onMouseLeave={onMouseLeave}
@@ -392,7 +401,7 @@ function IdentityCard() {
           </span>
         </div>
       </motion.div>
-    </section>
+    </motion.section>
   )
 }
 
@@ -400,14 +409,16 @@ function AreaCards() {
   if (expertiseAreas.length === 0) return null
 
   return (
-    <section className="mb-10 grid gap-4 sm:grid-cols-3">
+    <motion.section variants={staggerContainer} className="mb-10 grid gap-4 sm:grid-cols-3">
       {expertiseAreas.map((area, index) => {
         const Icon = EXPERTISE_ICONS[index % EXPERTISE_ICONS.length]
         const featured = index === 0
 
         return (
-          <div
+          <motion.div
             key={area.title}
+            variants={riseItem}
+            whileHover={{ y: -4 }}
             className={`rounded-lg border p-5 ${
               featured
                 ? 'border-[var(--fg-strong)] bg-[var(--fg-strong)]'
@@ -437,10 +448,10 @@ function AreaCards() {
                 </li>
               ))}
             </ul>
-          </div>
+          </motion.div>
         )
       })}
-    </section>
+    </motion.section>
   )
 }
 
@@ -580,9 +591,16 @@ interface BoardProps {
 
 function Board({ title, body }: BoardProps) {
   const variant = getBoardVariant(title)
+  const reduceMotion = useReducedMotion()
 
   return (
-    <section className="mb-6 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--content-bg)]">
+    <motion.section
+      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-30px' }}
+      transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+      className="mb-6 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--content-bg)]"
+    >
       <header className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel-bg)] px-4 py-2.5 sm:px-5">
         <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--fg-strong)] sm:text-xs">
           <span className="text-[var(--fg-faint)]">//</span>
@@ -603,17 +621,26 @@ function Board({ title, body }: BoardProps) {
           </ReactMarkdown>
         )}
       </div>
-    </section>
+    </motion.section>
   )
 }
 
 function About() {
+  const reduceMotion = useReducedMotion()
+
   return (
-    <article>
+    <motion.article
+      variants={staggerContainer}
+      initial={reduceMotion ? false : 'hidden'}
+      animate="show"
+    >
       {pageTitle && (
-        <h1 className="mb-8 font-mono text-xl font-bold uppercase tracking-widest text-[var(--fg-strong)] sm:text-2xl md:text-3xl">
+        <motion.h1
+          variants={riseItem}
+          className="mb-8 font-mono text-xl font-bold uppercase tracking-widest text-[var(--fg-strong)] sm:text-2xl md:text-3xl"
+        >
           {pageTitle}
-        </h1>
+        </motion.h1>
       )}
       <Hero />
       <IdentityCard />
@@ -621,7 +648,7 @@ function About() {
       {sections.map((section) => (
         <Board key={section.title} title={section.title} body={section.body} />
       ))}
-    </article>
+    </motion.article>
   )
 }
 
