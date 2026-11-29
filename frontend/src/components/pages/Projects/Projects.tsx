@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { FiAward, FiCode, FiCpu, FiGithub, FiLock, FiShield, FiSmartphone } from 'react-icons/fi'
 import { cardHover, riseItem, staggerContainer } from '../../../motion/presets'
 import rawProjectMarkdown from '../../../../../Project.md?raw'
-import { normalizeMarkdown, extractSection } from '../../../utils/markdown'
+import { normalizeMarkdown, extractSection, splitSections, type MarkdownSection } from '../../../utils/markdown'
 
 const projectMarkdown = normalizeMarkdown(rawProjectMarkdown)
 
@@ -158,27 +158,27 @@ interface Award {
   bullets: string[]
 }
 
-function parseAward(body: string): Award {
+function parseAward({ title, body }: MarkdownSection): Award {
   const lines = body
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
 
-  const titleLine = lines.find((line) => line.startsWith('### '))
   const subtitleLine = lines.find((line) => /^\*\*(.+)\*\*$/.test(line))
   const bullets = lines
     .filter((line) => line.startsWith('- '))
     .map((line) => line.replace(/^-\s*/, ''))
 
   return {
-    title: titleLine ? titleLine.replace(/^### /, '') : '',
+    title,
     subtitle: subtitleLine ? subtitleLine.replace(/^\*\*(.+)\*\*$/, '$1') : '',
     bullets,
   }
 }
 
 const projects = parseProjects(projectMarkdown)
-const award = parseAward(extractSection(projectMarkdown, /^## .*Award-Winning Project.*$/i).body)
+const awardsSection = extractSection(projectMarkdown, /^## .*Award-Winning Projects?$/i)
+const awards = splitSections(awardsSection.body, /^### /).map(parseAward)
 const uniqueTechCount = new Set(projects.flatMap((p) => p.stack.map((s) => s.toLowerCase()))).size
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -207,19 +207,17 @@ function ProjectsHeader() {
       <div className="flex gap-6">
         <Stat label="Projects" value={String(projects.length)} />
         <Stat label="Technologies" value={String(uniqueTechCount)} />
-        <Stat label="Awards" value={award.title ? '1' : '0'} />
+        <Stat label="Awards" value={String(awards.length)} />
       </div>
     </div>
   )
 }
 
-function AwardBanner() {
-  if (!award.title) return null
-
+function AwardBanner({ award }: { award: Award }) {
   return (
     <motion.section
       variants={riseItem}
-      className="scanlines mb-10 rounded-md border border-[var(--border-strong)] bg-[var(--panel-bg)] p-4 sm:p-5"
+      className="scanlines rounded-md border border-[var(--border-strong)] bg-[var(--panel-bg)] p-4 sm:p-5"
     >
       <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--fg-faint)]">
         <FiAward className="h-3.5 w-3.5" />
@@ -350,7 +348,13 @@ function Projects() {
       animate="show"
     >
       <ProjectsHeader />
-      <AwardBanner />
+      {awards.length > 0 && (
+        <div className="mb-10 grid gap-4">
+          {awards.map((award) => (
+            <AwardBanner key={award.title} award={award} />
+          ))}
+        </div>
+      )}
       <motion.div variants={staggerContainer} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((project) => (
           <ProjectCard key={project.number} project={project} />

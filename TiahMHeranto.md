@@ -9,7 +9,7 @@
 ---
 
 ## 🎯 Professional Summary
-Master's student in Computer Science (Artificial Intelligence specialization) at ENI Fianarantsoa with a strong foundation in network/security and rapidly developing expertise in AI and data science. Passionate about protecting systems through data security, combining infrastructure intelligence with resilience and decision-oriented approaches. Recent recipient of the "Prix coup de cœur" at the Orange Ainga Data Idéathon, organized by Orange Digital Center and IngeData.
+Master's student in Computer Science (Artificial Intelligence specialization) at ENI Fianarantsoa with a strong foundation in network/security and rapidly developing expertise in AI and data science. Passionate about protecting systems through data security, combining infrastructure intelligence with resilience and decision-oriented approaches. Won 1st place at the Madagascar Data Science Regional Hackathon in November 2026 for predicting building age from Landsat imagery using machine learning, classification, and transfer learning. Recipient of the "Prix coup de cœur" at the Orange Ainga Data Idéathon, organized by Orange Digital Center and IngeData.
 
 ---
 
@@ -63,6 +63,9 @@ Master's student in Computer Science (Artificial Intelligence specialization) at
 
 ## 💼 Professional Experience
 
+### IngeData (November 2026 – Present)
+**Automation and Data Science Intern**
+
 ### RAMANANDRAIBE Exportation – Soavinandriana, Itasy (August 2024)
 **Full Stack Developer**
 - Developed a comprehensive management and tracking platform for the transformation process from raw Raphia to finished products
@@ -91,6 +94,7 @@ Master's student in Computer Science (Artificial Intelligence specialization) at
 
 ### Madagascar Data Science Regional Hackathon (November 2026)
 **1st place**
+- Organized by Hack4Dev & SakaITany at Arato Fianarantsoa
 - Project: Predicting Building Age from Landsat Imagery
 - Technologies: Machine learning, classification, transfer learning
 
@@ -151,6 +155,7 @@ timeline
     2025 : Full Stack Developer - Dilann Tours
     2026 : Master 1 - AI: Cyber Security & Connected Objectss
          : 1st place - Madagascar Data Science Regional Hackathon
+         : Automation and Data Science Intern - IngeData
 ```
 
 ---

@@ -6,7 +6,14 @@ This document provides a comprehensive overview of all professional and personal
 
 ---
 
-## 🏆 Award-Winning Project
+## 🏆 Award-Winning Projects
+
+### Madagascar Data Science Regional Hackathon (November 2026)
+**1st place**
+
+- Organized by Hack4Dev & SakaITany at Arato Fianarantsoa
+- Project: Predicting Building Age from Landsat Imagery
+- Technologies: Machine learning, classification, transfer learning
 
 ### Orange Ainga Data Idéathon (2026)
 **Prix coup de cœur - Orange Digital Center & IngeData**

@@ -37,6 +37,9 @@ Master's student in Computer Science (Artificial Intelligence specialization, Co
 
 *(most recent first)*
 
+### Automation and Data Science Intern — IngeData
+**November 2026 – Present**
+
 ### Full Stack Developer — Dilann Tours Madagascar (Soavimbahoaka, Antananarivo)
 **September 2025**
 - Developed the travel agency's official website (React + Express)
@@ -122,6 +125,7 @@ Personal Project. This portfolio site itself — a "system launcher" styled pers
 ## Awards & Recognition
 
 - **1st place** — Madagascar Data Science Regional Hackathon, November 2026
+  - Organized by Hack4Dev & SakaITany at Arato Fianarantsoa
   - **Project:** Predicting Building Age from Landsat Imagery
   - **Technologies:** Machine learning, classification, transfer learning
 - **Prix coup de cœur** — Orange Ainga Data Idéathon, organized by Orange Digital Center and IngeData. Recognized for an innovative data-driven solution, selected competitively among participants.
