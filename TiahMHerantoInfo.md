@@ -121,6 +121,9 @@ Personal Project. This portfolio site itself — a "system launcher" styled pers
 
 ## Awards & Recognition
 
+- **1st place** — Madagascar Data Science Regional Hackathon, November 2026
+  - **Project:** Predicting Building Age from Landsat Imagery
+  - **Technologies:** Machine learning, classification, transfer learning
 - **Prix coup de cœur** — Orange Ainga Data Idéathon, organized by Orange Digital Center and IngeData. Recognized for an innovative data-driven solution, selected competitively among participants.
 
 ---
@@ -160,12 +163,13 @@ Personal Project. This portfolio site itself — a "system launcher" styled pers
 
 ## Key Achievements
 
-1. Prix coup de cœur — Orange Ainga Data Idéathon
-2. Successful full-stack deployments for 3+ commercial/client projects
-3. AI innovation with local LLM deployment (Daiky)
-4. Hackathon participation and delivery at Gemmify Madagascar (Kaly'Tao)
-5. Network security implementation for real-world traffic management (AUXIMAD)
-6. Delivered a 6-person collaborative full-stack project (NovaPedia)
+1. 1st place — Madagascar Data Science Regional Hackathon (November 2026)
+2. Prix coup de cœur — Orange Ainga Data Idéathon
+3. Successful full-stack deployments for 3+ commercial/client projects
+4. AI innovation with local LLM deployment (Daiky)
+5. Hackathon participation and delivery at Gemmify Madagascar (Kaly'Tao)
+6. Network security implementation for real-world traffic management (AUXIMAD)
+7. Delivered a 6-person collaborative full-stack project (NovaPedia)
 
 ---
 

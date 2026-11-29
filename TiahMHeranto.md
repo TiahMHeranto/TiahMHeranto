@@ -89,6 +89,11 @@ Master's student in Computer Science (Artificial Intelligence specialization) at
 
 ## 🏆 Awards & Recognition
 
+### Madagascar Data Science Regional Hackathon (November 2026)
+**1st place**
+- Project: Predicting Building Age from Landsat Imagery
+- Technologies: Machine learning, classification, transfer learning
+
 ### Orange Ainga Data Idéathon (july 2026)
 **Prix coup de cœur**
 - Organized by Orange Digital Center and IngeData
@@ -145,6 +150,7 @@ timeline
          : Prix coup de cœur - Orange Ideathon
     2025 : Full Stack Developer - Dilann Tours
     2026 : Master 1 - AI: Cyber Security & Connected Objectss
+         : 1st place - Madagascar Data Science Regional Hackathon
 ```
 
 ---
