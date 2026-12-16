@@ -76,7 +76,7 @@ async function requestDaikyReply(message: ChatMessage): Promise<string> {
   try {
     payload = raw ? (JSON.parse(raw) as { text?: string; error?: string }) : {}
   } catch {
-    throw new Error(raw.replace(/\s+/g, ' ').trim().slice(0, 180) || 'Daiky could not reach the chat service.')
+    throw new Error(`The chatbot server returned an unexpected response (HTTP ${response.status}).`)
   }
   if (!response.ok || !payload.text) {
     throw new Error(payload.error || 'Daiky could not reach the chat service.')
