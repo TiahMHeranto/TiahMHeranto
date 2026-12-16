@@ -46,7 +46,7 @@ function formatTime(timestamp: number): string {
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  content: "I'm Daiky. Ask me something — replies come from Gemma 4.",
+  content: "I'm Daiky. How can I help?",
   attachments: [],
   timestamp: Date.now(),
 }
@@ -57,23 +57,18 @@ const SUGGESTIONS = [
   'Draft a project status update',
 ]
 
-function messageForModel(message: ChatMessage): string {
+function questionForDaiky(message: ChatMessage): string {
   const names = message.attachments.map((attachment) => attachment.name)
   if (names.length === 0) return message.content
   const note = `Attached file names only, contents were not uploaded: ${names.join(', ')}.`
   return message.content ? `${message.content}\n\n${note}` : note
 }
 
-async function requestDaikyReply(history: ChatMessage[]): Promise<string> {
+async function requestDaikyReply(message: ChatMessage): Promise<string> {
   const response = await fetch('/api/daiky', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages: history
-        .filter((message) => message.id !== 'welcome')
-        .map((message) => ({ role: message.role, content: messageForModel(message) }))
-        .filter((message) => message.content.trim()),
-    }),
+    body: JSON.stringify({ question: questionForDaiky(message) }),
   })
 
   const raw = await response.text()
@@ -81,10 +76,10 @@ async function requestDaikyReply(history: ChatMessage[]): Promise<string> {
   try {
     payload = raw ? (JSON.parse(raw) as { text?: string; error?: string }) : {}
   } catch {
-    throw new Error(raw.replace(/\s+/g, ' ').trim().slice(0, 180) || 'Daiky could not reach Gemma.')
+    throw new Error(raw.replace(/\s+/g, ' ').trim().slice(0, 180) || 'Daiky could not reach the chat service.')
   }
   if (!response.ok || !payload.text) {
-    throw new Error(payload.error || 'Daiky could not reach Gemma.')
+    throw new Error(payload.error || 'Daiky could not reach the chat service.')
   }
   return payload.text
 }
@@ -145,7 +140,7 @@ function StatusPill() {
         transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
       />
-      Gemma 4
+      Daiky
     </div>
   )
 }
@@ -409,7 +404,7 @@ function DailyAssistant() {
     setAttachments([])
     setIsThinking(true)
 
-    void requestDaikyReply(history)
+    void requestDaikyReply(userMessage)
       .then((content) => {
         setMessages((current) => [
           ...current,
@@ -417,7 +412,7 @@ function DailyAssistant() {
         ])
       })
       .catch((error: unknown) => {
-        const content = error instanceof Error ? error.message : 'Daiky could not reach Gemma.'
+        const content = error instanceof Error ? error.message : 'Daiky could not reach the chat service.'
         setMessages((current) => [
           ...current,
           { id: createId(), role: 'assistant', content, attachments: [], timestamp: Date.now() },

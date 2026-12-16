@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { defineConfig, type ViteDevServer } from 'vite'
+import { defineConfig, loadEnv, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { generateDaikyReply, type DaikyTurn } from './server/daiky.ts'
+import { handleDaikyRequest } from './server/daiky.ts'
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -17,7 +17,7 @@ function readRequestBody(req: IncomingMessage): Promise<string> {
   })
 }
 
-function daikyDevApi() {
+function daikyDevApi(env: NodeJS.ProcessEnv) {
   return {
     name: 'daiky-dev-api',
     configureServer(server: ViteDevServer) {
@@ -29,18 +29,14 @@ function daikyDevApi() {
         }
 
         try {
-          const raw = await readRequestBody(req)
-          const payload = raw ? (JSON.parse(raw) as { messages?: DaikyTurn[] }) : {}
-          const messages = Array.isArray(payload.messages) ? payload.messages : []
-          const text = await generateDaikyReply(messages)
-          res.statusCode = 200
+          const result = await handleDaikyRequest(await readRequestBody(req), env)
+          res.statusCode = result.status
           res.setHeader('Content-Type', 'application/json')
-          res.end(JSON.stringify({ text }))
-        } catch (error) {
-          const message = error instanceof Error ? error.message : 'Daiky could not reach Gemma.'
-          res.statusCode = 500
+          res.end(JSON.stringify(result.body))
+        } catch {
+          res.statusCode = 400
           res.setHeader('Content-Type', 'application/json')
-          res.end(JSON.stringify({ error: message }))
+          res.end(JSON.stringify({ error: 'Could not read the request.' }))
         }
       })
     },
@@ -48,11 +44,11 @@ function daikyDevApi() {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [daikyDevApi(), react(), tailwindcss()],
+export default defineConfig(({ mode }) => ({
+  plugins: [daikyDevApi(loadEnv(mode, rootDir, 'DAIKY_CHAT_')), react(), tailwindcss()],
   server: {
     fs: {
       allow: [rootDir, path.resolve(rootDir, '..')],
     },
   },
-})
+}))

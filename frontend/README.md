@@ -30,3 +30,13 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Configuration de Daiky
+
+En local, copiez `.env.example` vers `.env.local` dans `frontend/`. Renseignez
+`DAIKY_CHAT_URL` avec l’URL complète du point de terminaison POST et
+`DAIKY_CHAT_KEY` avec la clé Bearer. Redémarrez ensuite `npm run dev`.
+
+Sur Vercel, configurez les deux mêmes variables dans les paramètres du projet
+et redéployez. La route serveur `/api/daiky` transmet chaque question à Daiky.
+La clé est lue côté serveur.

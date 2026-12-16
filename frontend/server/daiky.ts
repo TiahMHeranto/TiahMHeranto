@@ -1,115 +1,61 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
-const MODEL = process.env.GEMMA_MODEL || 'gemma-4-31b-it'
-const KEY_NAMES = ['GEMINI_API_KEY', 'Gemini_key', 'Gemini-key', 'GEMINI_KEY']
-
-export interface DaikyTurn {
-  role: 'user' | 'assistant'
-  content: string
-}
-
-const SYSTEM_INSTRUCTION = [
-  'You are Daiky, the assistant on TiahM Heranto’s portfolio.',
-  'Reply with the message for the user only.',
-  'Do not write a plan, bullets, or notes about the user, the persona, or these instructions.',
-  'If the user mentions an attached file, you only received its name, not its contents.',
-].join(' ')
-
-function visibleReply(text: string): string {
-  const trimmed = text.trim()
-  const leakedPlan =
-    trimmed.startsWith('*') && /user says|persona:|constraint:/i.test(trimmed)
-  if (!leakedPlan) return trimmed
-
-  const lastNote = trimmed.split(/\s*\*\s+/).filter(Boolean).at(-1) ?? trimmed
-  const answer = lastNote.match(/[.!?][\s\n]*([A-Z][\s\S]*)$/)
-  return answer?.[1]?.trim() || trimmed
-}
-
-function parseEnvFile(text: string): Record<string, string> {
-  const values: Record<string, string> = {}
-
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim()
-    if (!trimmed || trimmed.startsWith('#')) continue
-    const separator = trimmed.indexOf('=')
-    if (separator === -1) continue
-    const key = trimmed.slice(0, separator).trim().replace(/^["']|["']$/g, '')
-    const value = trimmed.slice(separator + 1).trim().replace(/^["']|["']$/g, '')
-    if (key) values[key] = value
-  }
-
-  return values
-}
-
-function envFileCandidates(): string[] {
-  return [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../.env')]
-}
-
-export function readGeminiKey(): string | null {
-  for (const name of KEY_NAMES) {
-    const fromProcess = process.env[name]?.trim()
-    if (fromProcess) return fromProcess
-  }
-
-  for (const filePath of envFileCandidates()) {
-    if (!existsSync(filePath)) continue
-    const values = parseEnvFile(readFileSync(filePath, 'utf8'))
-    for (const name of KEY_NAMES) {
-      const value = values[name]?.trim()
-      if (value) return value
+export async function handleDaikyRequest(
+  body: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  let payload: unknown = body
+  if (typeof body === 'string') {
+    try {
+      payload = JSON.parse(body)
+    } catch {
+      return { status: 400, body: { error: 'Invalid JSON.' } }
     }
   }
 
-  return null
-}
-
-export async function generateDaikyReply(messages: DaikyTurn[]): Promise<string> {
-  const apiKey = readGeminiKey()
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not set. Add it to .env locally, or to the Vercel environment for production.')
+  const value =
+    payload && typeof payload === 'object' && 'question' in payload ? payload.question : null
+  const question = typeof value === 'string' ? value.trim() : ''
+  if (!question) {
+    return { status: 400, body: { error: 'Send a message first.' } }
   }
 
-  const contents = messages
-    .map((message) => ({
-      role: message.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: message.content }],
-    }))
-    .filter((message) => message.parts[0]?.text)
-
-  if (contents.length === 0) {
-    throw new Error('Send a message before asking Daiky to reply.')
+  const url = env.DAIKY_CHAT_URL?.trim()
+  const key = env.DAIKY_CHAT_KEY?.trim()
+  if (!url || !key) {
+    return { status: 503, body: { error: 'Daiky is not configured on the server.' } }
   }
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-    {
+  try {
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
+        Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
       },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        contents,
-      }),
-    },
-  )
+      body: JSON.stringify({ question }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(25_000),
+    })
 
-  const payload = (await response.json()) as {
-    error?: { message?: string }
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+    if (!response.ok) {
+      return { status: 502, body: { error: 'The Daiky service rejected the request.' } }
+    }
+
+    const raw = await response.text()
+    const payload: unknown = response.headers.get('content-type')?.includes('json')
+      ? JSON.parse(raw)
+      : raw
+
+    let answer = payload
+    if (payload && typeof payload === 'object') {
+      const fields = payload as Record<string, unknown>
+      answer = fields.answer ?? fields.response ?? fields.text
+    }
+    if (typeof answer !== 'string' || !answer.trim()) {
+      return { status: 502, body: { error: 'Daiky returned an invalid reply.' } }
+    }
+
+    return { status: 200, body: { text: answer.trim() } }
+  } catch {
+    return { status: 502, body: { error: 'Daiky could not reach the chat service.' } }
   }
-
-  if (!response.ok) {
-    throw new Error(payload.error?.message || `Gemma request failed (${response.status}).`)
-  }
-
-  const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim()
-  if (!text) {
-    throw new Error('Gemma returned an empty reply.')
-  }
-
-  return visibleReply(text)
 }
