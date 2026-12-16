@@ -1,12 +1,12 @@
-import { useRef, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useRef, useState, type ComponentType } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Menu, { type PageKey } from '../Menu'
 import ThemeToggle from '../ThemeToggle'
-import About from '../../pages/About'
-import Projects from '../../pages/Projects'
-import DailyAssistant from '../../pages/DailyAssistant'
-import Articles from '../../pages/Articles'
-import Contact from '../../pages/Contact'
+const About = lazy(() => import('../../pages/About'))
+const Projects = lazy(() => import('../../pages/Projects'))
+const DailyAssistant = lazy(() => import('../../pages/DailyAssistant'))
+const Articles = lazy(() => import('../../pages/Articles'))
+const Contact = lazy(() => import('../../pages/Contact'))
 
 const PAGES: Record<PageKey, ComponentType> = {
   about: About,
@@ -66,7 +66,9 @@ function SystemWrapper() {
               }}
               className="glass-panel rounded-lg border border-[var(--border)] bg-[var(--content-bg)] p-5 sm:p-8 md:p-10"
             >
-              <ActivePage />
+              <Suspense fallback={<p role="status">Loading…</p>}>
+                <ActivePage />
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </div>

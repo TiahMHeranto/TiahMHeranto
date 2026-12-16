@@ -1,4 +1,4 @@
-import { handleDaikyRequest } from '../server/daiky.ts'
+import { handleDaikyRequest } from '../server/daiky.js'
 
 export default async function handler(
   req: { method?: string; body?: unknown },
