@@ -1,3 +1,4 @@
+import { useLanguage, type Language } from '../../../context/LanguageContext'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
@@ -23,16 +24,17 @@ export interface Article {
   writer: string
   photos: string[]
   body: string
+  bodyFr?: string
 }
 
 const articles = articlesData as Article[]
 const categories = Array.from(new Set(articles.map((article) => article.source)))
 const totalPhotos = articles.reduce((count, article) => count + article.photos.length, 0)
 
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string, language: Language): string {
   const date = new Date(dateStr)
   if (Number.isNaN(date.getTime())) return dateStr
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return date.toLocaleDateString(language, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function getExcerpt(body: string, maxLength = 160): string {
@@ -53,11 +55,12 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function ArticlesHeader() {
+  const { t } = useLanguage()
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-6 border-b border-[var(--border)] pb-6">
       <div>
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--fg-faint)]">
-          // Field Log
+          {t("// Field Log")}
         </p>
         <h1 className="font-mono text-xl font-bold uppercase tracking-widest text-[var(--fg-strong)] sm:text-2xl md:text-3xl">
           Articles
@@ -65,8 +68,8 @@ function ArticlesHeader() {
       </div>
 
       <div className="flex gap-6">
-        <Stat label="Entries" value={String(articles.length)} />
-        <Stat label="Categories" value={String(categories.length)} />
+        <Stat label={t("Entries")} value={String(articles.length)} />
+        <Stat label={t("Categories")} value={String(categories.length)} />
         <Stat label="Photos" value={String(totalPhotos)} />
       </div>
     </div>
@@ -74,6 +77,7 @@ function ArticlesHeader() {
 }
 
 function ArticleCard({ article, onOpen }: { article: Article; onOpen: () => void }) {
+  const { language, t } = useLanguage()
   const thumbnail = article.photos[0]
 
   return (
@@ -86,7 +90,7 @@ function ArticleCard({ article, onOpen }: { article: Article; onOpen: () => void
     >
       <div className="relative h-40 overflow-hidden border-b border-[var(--border)] bg-[var(--btn-bg)] sm:h-44">
         {thumbnail ? (
-          <img src={thumbnail} alt={article.title} className="h-full w-full object-cover" />
+          <img src={thumbnail} alt={t(article.title)} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <FiImage className="h-6 w-6 text-[var(--fg-faint)]" />
@@ -94,18 +98,18 @@ function ArticleCard({ article, onOpen }: { article: Article; onOpen: () => void
         )}
         <span className="absolute left-2 top-2 flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--panel-bg)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-[var(--fg-dim)]">
           <FiTag className="h-2.5 w-2.5" />
-          {article.source}
+          {t(article.source)}
         </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         <h3 className="font-mono text-sm font-bold text-[var(--fg-strong)] sm:text-base">
-          {article.title}
+          {t(article.title)}
         </h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-widest text-[var(--fg-faint)]">
           <span className="flex items-center gap-1">
             <FiCalendar className="h-3 w-3" />
-            {formatDate(article.date)}
+            {formatDate(article.date, language)}
           </span>
           {article.location && (
             <span className="flex items-center gap-1">
@@ -114,7 +118,7 @@ function ArticleCard({ article, onOpen }: { article: Article; onOpen: () => void
             </span>
           )}
         </div>
-        <p className="text-sm leading-relaxed text-[var(--fg-muted)]">{getExcerpt(article.body)}</p>
+        <p className="text-sm leading-relaxed text-[var(--fg-muted)]">{getExcerpt(language === 'fr' ? article.bodyFr ?? article.body : article.body)}</p>
         <span className="mt-auto flex items-center gap-1.5 pt-2 font-mono text-[10px] uppercase tracking-widest text-[var(--fg-faint)]">
           <FiUser className="h-3 w-3" />
           {article.writer}
@@ -124,12 +128,20 @@ function ArticleCard({ article, onOpen }: { article: Article; onOpen: () => void
   )
 }
 
-function ArticleReader({ article, onClose }: { article: Article; onClose: () => void }) {
+function ArticleReader({ article, onClose, embedded }: {
+  article: Article
+  onClose: () => void
+  embedded: boolean
+}) {
+  const { language, t } = useLanguage()
   const [photoIndex, setPhotoIndex] = useState(0)
   const hasMultiplePhotos = article.photos.length > 1
-  const paragraphs = article.body.split('\n\n').filter(Boolean)
+  const body = language === 'fr' ? article.bodyFr ?? article.body : article.body
+  const paragraphs = body.split('\n\n').filter(Boolean)
 
   useEffect(() => {
+    if (embedded) return
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
     }
@@ -139,7 +151,7 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
       document.body.style.overflow = ''
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [onClose])
+  }, [embedded, onClose])
 
   function showPrevPhoto() {
     setPhotoIndex((current) => (current - 1 + article.photos.length) % article.photos.length)
@@ -149,13 +161,15 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
     setPhotoIndex((current) => (current + 1) % article.photos.length)
   }
 
-  return createPortal(
+  const reader = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:p-8"
+      onClick={embedded ? undefined : onClose}
+      className={embedded
+        ? 'flex justify-center'
+        : 'fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:p-8'}
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 12 }}
@@ -168,7 +182,7 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close article"
+          aria-label={t("Close article")}
           className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--btn-bg)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg-strong)]"
         >
           <FiX className="h-4 w-4" />
@@ -179,7 +193,7 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
             <div className="relative h-56 border-b border-[var(--border)] bg-[var(--btn-bg)] sm:h-72">
               <img
                 src={article.photos[photoIndex]}
-                alt={article.title}
+                alt={t(article.title)}
                 className="h-full w-full object-cover"
               />
               {hasMultiplePhotos && (
@@ -187,7 +201,7 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
                   <button
                     type="button"
                     onClick={showPrevPhoto}
-                    aria-label="Previous photo"
+                    aria-label={t("Previous photo")}
                     className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--panel-bg)] text-[var(--fg-muted)] hover:text-[var(--fg-strong)]"
                   >
                     <FiChevronLeft className="h-4 w-4" />
@@ -195,7 +209,7 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
                   <button
                     type="button"
                     onClick={showNextPhoto}
-                    aria-label="Next photo"
+                    aria-label={t("Next photo")}
                     className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--panel-bg)] text-[var(--fg-muted)] hover:text-[var(--fg-strong)]"
                   >
                     <FiChevronRight className="h-4 w-4" />
@@ -218,17 +232,17 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
           <div className="p-5 sm:p-6">
             <span className="mb-3 inline-flex items-center gap-1 rounded border border-[var(--border)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-[var(--fg-dim)]">
               <FiTag className="h-2.5 w-2.5" />
-              {article.source}
+              {t(article.source)}
             </span>
 
             <h2 className="mb-3 font-mono text-lg font-bold text-[var(--fg-strong)] sm:text-xl">
-              {article.title}
+              {t(article.title)}
             </h2>
 
             <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[var(--border)] pb-5 font-mono text-[10px] uppercase tracking-widest text-[var(--fg-faint)]">
               <span className="flex items-center gap-1.5">
                 <FiCalendar className="h-3 w-3" />
-                {formatDate(article.date)}
+                {formatDate(article.date, language)}
               </span>
               {article.location && (
                 <span className="flex items-center gap-1.5">
@@ -252,12 +266,13 @@ function ArticleReader({ article, onClose }: { article: Article; onClose: () => 
           </div>
         </div>
       </motion.div>
-    </motion.div>,
-    document.body,
+    </motion.div>
   )
+
+  return embedded ? reader : createPortal(reader, document.body)
 }
 
-function Articles() {
+function Articles({ embedded = false }: { embedded?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const reduceMotion = useReducedMotion()
   const selectedArticle = articles.find((article) => article.id === selectedId) ?? null
@@ -272,21 +287,24 @@ function Articles() {
         <ArticlesHeader />
       </motion.div>
 
-      <motion.div variants={staggerContainer} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {articles.map((article) => (
-          <ArticleCard
-            key={article.id}
-            article={article}
-            onOpen={() => setSelectedId(article.id)}
-          />
-        ))}
-      </motion.div>
+      {!(embedded && selectedArticle) && (
+        <motion.div variants={staggerContainer} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article) => (
+            <ArticleCard
+              key={article.id}
+              article={article}
+              onOpen={() => setSelectedId(article.id)}
+            />
+          ))}
+        </motion.div>
+      )}
 
       <AnimatePresence>
         {selectedArticle && (
           <ArticleReader
             key={selectedArticle.id}
             article={selectedArticle}
+            embedded={embedded}
             onClose={() => setSelectedId(null)}
           />
         )}

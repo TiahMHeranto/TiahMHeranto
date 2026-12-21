@@ -1,7 +1,5 @@
-import SystemWrapper from './components/layout/SystemWrapper'
+import Portfolio from './components/portfolio/Portfolio.jsx'
 
-function App() {
-  return <SystemWrapper />
+export default function App() {
+  return <Portfolio />
 }
-
-export default App

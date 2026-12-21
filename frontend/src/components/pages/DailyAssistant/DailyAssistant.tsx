@@ -1,3 +1,4 @@
+import { useLanguage, type Language } from '../../../context/LanguageContext'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent, RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -39,8 +40,8 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function formatTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+function formatTime(timestamp: number, language: Language): string {
+  return new Date(timestamp).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })
 }
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -84,7 +85,7 @@ async function requestDaikyReply(message: ChatMessage): Promise<string> {
   return payload.text
 }
 
-function useSpeechRecognition(onResult: (text: string) => void) {
+function useSpeechRecognition(onResult: (text: string) => void, language: Language) {
   const [isListening, setIsListening] = useState(false)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
 
@@ -110,7 +111,7 @@ function useSpeechRecognition(onResult: (text: string) => void) {
     if (!RecognitionCtor) return
 
     const recognition = new RecognitionCtor()
-    recognition.lang = 'en-US'
+    recognition.lang = language === 'fr' ? 'fr-FR' : 'en-US'
     recognition.interimResults = false
     recognition.continuous = false
 
@@ -161,6 +162,7 @@ function AttachmentChip({
   attachment: Attachment
   onRemove?: () => void
 }) {
+  const { t } = useLanguage()
   return (
     <span className="flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--btn-bg)] px-2 py-1 font-mono text-[11px] text-[var(--fg-dim)]">
       <FiFileText className="h-3 w-3 shrink-0 text-[var(--fg-faint)]" />
@@ -170,7 +172,7 @@ function AttachmentChip({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Remove ${attachment.name}`}
+          aria-label={`${t("Remove")} ${attachment.name}`}
           className="ml-0.5 text-[var(--fg-faint)] hover:text-[var(--fg-strong)]"
         >
           <FiX className="h-3 w-3" />
@@ -181,6 +183,7 @@ function AttachmentChip({
 }
 
 function MessageBubble({ message }: { message: ChatMessage }) {
+  const { language, t } = useLanguage()
   const isUser = message.role === 'user'
 
   return (
@@ -213,7 +216,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
                   ),
                 }}
               >
-                {message.content}
+                {message.id === 'welcome' ? t(message.content) : message.content}
               </ReactMarkdown>
             )}
           </div>
@@ -226,7 +229,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           </div>
         )}
         <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--fg-faint)]">
-          {formatTime(message.timestamp)}
+          {formatTime(message.timestamp, language)}
         </span>
       </div>
     </div>
@@ -252,6 +255,7 @@ function TypingBubble() {
 }
 
 interface ChatInputDockProps {
+  embedded: boolean
   inputValue: string
   onInputChange: (value: string) => void
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -267,6 +271,7 @@ interface ChatInputDockProps {
 }
 
 function ChatInputDock({
+  embedded,
   inputValue,
   onInputChange,
   onKeyDown,
@@ -280,8 +285,11 @@ function ChatInputDock({
   isBusy,
   onToggleListening,
 }: ChatInputDockProps) {
-  return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-3 sm:px-6 sm:pb-6 md:px-12">
+  const { t } = useLanguage()
+  const dock = (
+    <div className={embedded
+      ? 'sticky bottom-0 z-10 mt-3'
+      : 'pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-3 sm:px-6 sm:pb-6 md:px-12'}>
       <div className="pointer-events-auto w-full max-w-5xl">
         <div className="overflow-hidden rounded-md border border-[var(--panel-border)] bg-[var(--panel-bg)] shadow-[0_10px_30px_var(--panel-shadow)] backdrop-blur">
           {attachments.length > 0 && (
@@ -310,7 +318,7 @@ function ChatInputDock({
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Attach file"
+              aria-label={t("Attach file")}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--btn-bg)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg-strong)]"
             >
               <FiPaperclip className="h-3.5 w-3.5" />
@@ -322,8 +330,8 @@ function ChatInputDock({
               whileTap={voiceSupported ? { scale: 0.92 } : undefined}
               onClick={onToggleListening}
               disabled={!voiceSupported}
-              aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
-              title={voiceSupported ? undefined : 'Voice input is not supported in this browser'}
+              aria-label={t(isListening ? 'Stop voice input' : 'Start voice input')}
+              title={voiceSupported ? undefined : t('Voice input is not supported in this browser')}
               className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 isListening
                   ? 'border-[var(--accent)] text-[var(--accent)]'
@@ -344,7 +352,7 @@ function ChatInputDock({
               value={inputValue}
               onChange={(event) => onInputChange(event.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Message Daiky…"
+              placeholder={t("Message Daiky…")}
               rows={1}
               className="max-h-24 flex-1 resize-none rounded border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] outline-none placeholder:text-[var(--fg-faint)] focus:border-[var(--border-hover)]"
             />
@@ -354,7 +362,7 @@ function ChatInputDock({
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.92 }}
               disabled={isBusy || (!inputValue.trim() && attachments.length === 0)}
-              aria-label="Send message"
+              aria-label={t("Send message")}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--btn-bg)] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg-strong)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <FiSend className="h-3.5 w-3.5" />
@@ -362,12 +370,14 @@ function ChatInputDock({
           </form>
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   )
+
+  return embedded ? dock : createPortal(dock, document.body)
 }
 
-function DailyAssistant() {
+function DailyAssistant({ embedded = false }: { embedded?: boolean }) {
+  const { language, t } = useLanguage()
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE])
   const [inputValue, setInputValue] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
@@ -380,6 +390,7 @@ function DailyAssistant() {
     (transcript) => {
       setInputValue((current) => (current ? `${current} ${transcript}` : transcript))
     },
+    language,
   )
 
   useEffect(() => {
@@ -412,7 +423,7 @@ function DailyAssistant() {
         ])
       })
       .catch((error: unknown) => {
-        const content = error instanceof Error ? error.message : 'Daiky could not reach the chat service.'
+        const content = t(error instanceof Error ? error.message : 'Daiky could not reach the chat service.')
         setMessages((current) => [
           ...current,
           { id: createId(), role: 'assistant', content, attachments: [], timestamp: Date.now() },
@@ -447,11 +458,11 @@ function DailyAssistant() {
   const showSuggestions = messages.length === 1
 
   return (
-    <div className="pb-24 sm:pb-28">
+    <div className={embedded ? undefined : "pb-24 sm:pb-28"}>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
         <div>
           <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--fg-faint)]">
-            // Daily Assistant
+            {t("// Daily Assistant")}
           </p>
           <h1 className="font-mono text-xl font-bold uppercase tracking-widest text-[var(--fg-strong)] sm:text-2xl md:text-3xl">
             Daiky
@@ -464,7 +475,7 @@ function DailyAssistant() {
         <header className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel-bg)] px-4 py-2.5 sm:px-5">
           <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--fg-strong)] sm:text-xs">
             <span className="text-[var(--fg-faint)]">//</span>
-            Chat Session
+            {t("Chat Session")}
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full border border-[var(--border-strong)]" />
@@ -491,10 +502,10 @@ function DailyAssistant() {
                   type="button"
                   variants={riseItem}
                   whileHover={{ y: -2 }}
-                  onClick={() => setInputValue(suggestion)}
+                  onClick={() => setInputValue(t(suggestion))}
                   className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-xs text-[var(--fg-dim)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--fg-strong)]"
                 >
-                  {suggestion}
+                  {t(suggestion)}
                 </motion.button>
               ))}
             </motion.div>
@@ -516,6 +527,7 @@ function DailyAssistant() {
       </section>
 
       <ChatInputDock
+        embedded={embedded}
         inputValue={inputValue}
         onInputChange={setInputValue}
         onKeyDown={handleKeyDown}
