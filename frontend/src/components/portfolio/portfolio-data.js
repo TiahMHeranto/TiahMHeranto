@@ -118,7 +118,24 @@ export const PROJECTS_DATA = [
     architecture: 'React and Vite frontend with a server-side proxy for the portfolio’s Daiky assistant.',
     stack: ['React', 'Vite', 'Tailwind CSS', 'TypeScript'],
     outcomes: ['Spatial navigation, case-study panels and day/night modes', 'Server-side integration for Daiky'],
+    link: 'https://tiaheranto.cv',
     repository: 'https://github.com/TiahMHeranto/TiahMHeranto',
+  },
+  {
+    id: 'LOG-08', title: 'Domain Console — Local DNS Setup', client: 'Personal project',
+    domains: ['Infrastructure', 'Development'], year: '2026',
+    summary: 'A dashboard that routes local development hostnames to services on a Linux workstation.',
+    problem: 'Give local services memorable addresses like mydns1.test and manage their routes from one place.',
+    architecture: 'Next.js and React with a FastAPI backend. Bash manages hostname resolution through /etc/hosts and reverse proxy routes through Nginx. The app runs with Docker Compose.',
+    stack: ['Next.js', 'FastAPI', 'Nginx', 'React', 'TypeScript', 'Bash', 'OpenSSL', 'xterm', 'Docker Compose'],
+    outcomes: [
+      'Create, edit, pause, resume or delete hostname-to-port mappings.',
+      'Enable local HTTPS with a self-signed certificate for each hostname.',
+      'Search, filter and sort routes, then copy hostnames with one click.',
+      'Enable or disable all managed routes while preserving saved mappings.',
+      'Authorize host changes through sudo, validate the Nginx configuration and roll back failed changes.',
+    ],
+    repository: 'https://github.com/TiahMHeranto/DNS_setup',
   },
 ]
 

@@ -12,7 +12,7 @@
 - **Phone / WhatsApp:** +261 34 91 160 56
 - **Email:** mandanianatiaheranto@gmail.com
 - **LinkedIn:** https://linkedin.com/in/mandaniaina-tiaheranto-b9a38b393
-- **Portfolio:** https://tiahmheranto.vercel.apps
+- **Portfolio:** https://tiaheranto.cv
 
 ---
 

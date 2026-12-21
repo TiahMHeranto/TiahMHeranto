@@ -249,6 +249,31 @@ lib/
 
 ---
 
+## 🧰 Developer Tools
+
+### 8. Domain Console - Local DNS Setup (2026)
+**Personal Project - Linux Development Tool**
+
+A dashboard for routing local development hostnames such as `mydns1.test` to services running on a Linux workstation. It manages hostname resolution through `/etc/hosts` and reverse proxy routes through Nginx.
+
+**Tech Stack:**
+- Frontend: Next.js, React, TypeScript
+- Backend: FastAPI (Python)
+- Host integration: Bash, Nginx, OpenSSL, xterm
+- Deployment: Docker Compose
+
+**Key Features:**
+- ✅ Add, edit, delete, pause, and resume domain-to-port mappings
+- ✅ Local HTTPS with a self-signed certificate for each hostname
+- ✅ Search, status filters, sorting, and one-click hostname copying
+- ✅ Switch all managed routes on or off while preserving saved mappings
+- ✅ Authorize host changes through sudo, with Nginx validation and rollback on failure
+
+**Links:**
+- Repository: https://github.com/TiahMHeranto/DNS_setup
+
+---
+
 ## 🛠️ Technical Competencies Demonstrated
 
 ### Backend Development
