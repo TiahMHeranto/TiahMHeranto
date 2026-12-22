@@ -276,7 +276,9 @@ export const french = {
   'Cockpit': 'Cockpit',
   'Return to cockpit': 'Revenir au cockpit',
   'Try the flight controls or open the portfolio.': 'Essayez les commandes de vol ou ouvrez le portfolio.',
-  'Open portfolio': 'Ouvrir le portfolio',
+  'Explore the Airspace': 'Explorer l’espace aérien',
+  'Enter Airspace': 'Entrer dans l’espace aérien',
+  'FLIGHT READY': 'PRÊT AU DÉCOLLAGE',
   'Request tower clearance': 'Demander l’autorisation de décollage',
   'Dreamliner 787, cleared for takeoff. Portfolio airspace is open.': 'Dreamliner 787, autorisé au décollage. L’espace aérien du portfolio est ouvert.',
   'Flight instruments': 'Instruments de vol',
@@ -284,6 +286,4 @@ export const french = {
   'Drag the yoke or use the arrow keys.': 'Déplacez le manche ou utilisez les touches fléchées.',
   'Engine controls': 'Commandes moteur',
   'Thrust': 'Poussée',
-  'Click screen to zoom in': 'Cliquer pour agrandir',
-  'Click dashboard to enter portfolio': 'Cliquer sur l’écran pour ouvrir le portfolio',
 }

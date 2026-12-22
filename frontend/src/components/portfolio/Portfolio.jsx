@@ -1280,7 +1280,7 @@ function CockpitPanel({ children, className = '', onClick, onMouseEnter, glow = 
 // ============================================================================
 function RadarMiniMap({ activeRegion, previousRegion, headingDeg, flightProgress, onNavigate, soundFX, isLight }) {
   const { t } = useLanguage();
-  const [radarOpen, setRadarOpen] = useState(false);
+  const [radarOpen, setRadarOpen] = useState(true);
 
   // Map coordinates inside 210x210 SVG radar display
   const nodeCoords = {

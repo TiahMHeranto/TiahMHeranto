@@ -487,7 +487,7 @@ export default function CockpitEntrance({
               role="button"
               tabIndex={0}
               ref={entryButton}
-              aria-label={t('Open portfolio')}
+              aria-label={t('Explore the Airspace')}
               onKeyDown={(event) => {
                 if (event.key !== 'Enter' && event.key !== ' ') return;
                 event.preventDefault();
@@ -501,7 +501,6 @@ export default function CockpitEntrance({
                   CENTER MFD // PORTFOLIO EFB [{t(activeRegObj.shortLabel)}]
                 </span>
                 <span className="flex items-center gap-1 text-emerald-300 group-hover:translate-x-0.5 transition-transform">
-                  <span className="hidden sm:inline">{t("Click screen to zoom in")}</span>
                   <Maximize2 className="w-3 h-3" />
                 </span>
               </div>
@@ -606,7 +605,7 @@ export default function CockpitEntrance({
                     }`}
                   >
                     <Maximize2 className="w-4 h-4 animate-pulse" />
-                    <span>{t("Click dashboard to enter portfolio")}</span>
+                    <span>{t('Explore the Airspace')}</span>
                   </div>
                 </div>
 
@@ -630,7 +629,7 @@ export default function CockpitEntrance({
                       isLight ? 'text-emerald-700 font-semibold' : 'text-emerald-400'
                     }`}
                   >
-                    ● READY FOR ZOOM
+                    ● {t('FLIGHT READY')}
                   </span>
                 </div>
               </div>
@@ -867,7 +866,7 @@ export default function CockpitEntrance({
             className="flex items-center gap-2 rounded-xl border border-sky-400/60 bg-[#071428]/90 hover:bg-sky-500/25 px-4 py-2 font-mono text-xs text-sky-200 shadow-[0_0_24px_rgba(56,189,248,0.3)] cursor-pointer transition-all"
           >
             <Maximize2 className="w-3.5 h-3.5 text-sky-400" />
-            <span>ZOOM TO MAIN DASHBOARD</span>
+            <span>{t('Enter Airspace')}</span>
           </button>
         </div>
 
