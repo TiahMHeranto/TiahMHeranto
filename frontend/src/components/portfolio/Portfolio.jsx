@@ -38,6 +38,8 @@ import {
 
 import { applyLanguage, LanguageContext, readLanguage, translator, useLanguage } from '../../context/LanguageContext';
 
+import CockpitEntrance from './CockpitEntrance.jsx';
+
 const DailyAssistant = React.lazy(() => import('../pages/DailyAssistant'));
 const Articles = React.lazy(() => import('../pages/Articles'));
 
@@ -155,6 +157,17 @@ const REGIONS = {
 };
 
 const FLIGHT_DURATION_MS = 1350;
+const COCKPIT_LAUNCH_MS = 900;
+const COCKPIT_ENTERED_KEY = 'tiahm-cockpit-entered';
+
+function showCockpitOnEntry() {
+  if (resolveInitialRegion() !== 'home' && window.location.hash) return false;
+  try {
+    return window.sessionStorage.getItem(COCKPIT_ENTERED_KEY) !== 'true';
+  } catch {
+    return true;
+  }
+}
 const SCROLL_SEQUENCE = ['home', 'services', 'projects', 'experience', 'awards', 'contact'];
 const STORAGE_KEY = 'b787_portfolio_active_region';
 const THEME_STORAGE_KEY = 'b787_portfolio_theme_mode';
@@ -380,6 +393,12 @@ const WORLD_CONTINENTS = [
 ];
 
 // Major ICAO Aviation Waypoint Beacons plotted onto the spherical map
+const COCKPIT_MAP = {
+  continents: WORLD_CONTINENTS.slice(0, 10).map(({ id, coords }) => ({ id, path: buildProjectedPolygon(coords) })),
+  meridians: [-120, -60, 0, 60, 120].map(buildMeridianPath),
+  parallels: [-30, 0, 30, 60].map(buildParallelPath),
+};
+
 const AVIATION_WAYPOINTS = [
   { icao: 'KJFK', city: 'NEW YORK', lon: -73.8, lat: 40.6, major: true },
   { icao: 'KSFO', city: 'SAN FRANCISCO', lon: -122.4, lat: 37.6, major: false },
@@ -1147,6 +1166,7 @@ function useSoundFX() {
 
   return {
     soundEnabled,
+    getAudioContext: ensureContext,
     toggleSound,
     playHover,
     playFlight,
@@ -3029,6 +3049,10 @@ export default function Portfolio() {
   useEffect(() => applyLanguage(language), [language]);
   const [theme, setTheme] = useState(resolveInitialTheme);
   const [panel, setPanel] = useState(null);
+  const [cockpitOpen, setCockpitOpen] = useState(showCockpitOnEntry);
+  const [cockpitLaunching, setCockpitLaunching] = useState(false);
+  const launchTimer = useRef(null);
+  const cockpitButton = useRef(null);
   const [activeRegion, setActiveRegion] = useState(resolveInitialRegion);
   const [previousRegion, setPreviousRegion] = useState(null);
   const [isFlying, setIsFlying] = useState(false);
@@ -3083,6 +3107,29 @@ export default function Portfolio() {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
   }, []);
+
+  useEffect(() => () => window.clearTimeout(launchTimer.current), []);
+
+  function enterPortfolio() {
+    if (cockpitLaunching) return;
+    try {
+      window.sessionStorage.setItem(COCKPIT_ENTERED_KEY, 'true');
+    } catch {}
+
+    const finish = () => {
+      setCockpitOpen(false);
+      setCockpitLaunching(false);
+      requestAnimationFrame(() => cockpitButton.current?.focus());
+    };
+    if (reducedMotionRef.current) {
+      finish();
+      return;
+    }
+
+    setCockpitLaunching(true);
+    playFlight();
+    launchTimer.current = window.setTimeout(finish, COCKPIT_LAUNCH_MS);
+  }
 
   // Animate Camera Along a Curved Great-Circle Quadratic Bezier Trajectory
   const runSphericalFlightAnimation = useCallback((fromId, toId) => {
@@ -3241,7 +3288,7 @@ export default function Portfolio() {
   // Keyboard Arrow Navigation (when not focused inside form inputs)
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (document.querySelector('dialog[open]')) return;
+      if (cockpitOpen || document.querySelector('dialog[open]')) return;
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
 
@@ -3272,13 +3319,13 @@ export default function Portfolio() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeRegion, navigateTo]);
+  }, [activeRegion, cockpitOpen, navigateTo]);
 
   // Debounced Scroll-to-Travel across the logical flight sequence
   useEffect(() => {
     const onWheel = (e) => {
       // Do not hijack wheel if a modal overlay is open
-      if (document.querySelector('dialog[open]')) return;
+      if (cockpitOpen || document.querySelector('dialog[open]')) return;
       const section = e.target.closest('main section');
       if (section && section.scrollHeight > section.clientHeight + 1) return;
       const now = Date.now();
@@ -3296,7 +3343,7 @@ export default function Portfolio() {
     };
     window.addEventListener('wheel', onWheel, { passive: true });
     return () => window.removeEventListener('wheel', onWheel);
-  }, [activeRegion, navigateTo]);
+  }, [activeRegion, cockpitOpen, navigateTo]);
 
   // 2D Drag-to-Navigate / Touch-Swipe Airspace Handlers
   const handlePointerDown = (e) => {
@@ -3378,6 +3425,8 @@ export default function Portfolio() {
     <LanguageContext.Provider value={language}>
       <ThemeContext.Provider value={theme}>
           <div
+            inert={cockpitOpen}
+            aria-hidden={cockpitOpen}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -3466,7 +3515,7 @@ export default function Portfolio() {
                 </div>
                 <div className="leading-tight">
                   <div className={`flex items-center gap-2 font-mono text-xs font-bold ${isLight ? 'text-slate-900' : 'text-slate-100'}`}>
-                    <span>{PORTFOLIO_CONFIG.callsign}</span>
+                    <span className="max-[359px]:text-[9px]">{PORTFOLIO_CONFIG.callsign}</span>
                     <span
                       className={`hidden lg:inline text-[10px] px-1.5 py-0.5 rounded border ${
                         isLight
@@ -3597,6 +3646,20 @@ export default function Portfolio() {
                 <span className="hidden sm:inline">
                   {t(soundFX.soundEnabled ? 'SFX: ON' : 'SFX: MUTED')}
                 </span>
+              </button>
+
+              <button
+                ref={cockpitButton}
+                type="button"
+                aria-label={t('Return to cockpit')}
+                title={t('Return to cockpit')}
+                onClick={() => setCockpitOpen(true)}
+                className={`max-[379px]:fixed max-[379px]:left-3 max-[379px]:top-12 flex min-h-8 items-center gap-1 rounded-xl border px-2 font-mono text-[10px] shadow-lg backdrop-blur-xl ${isLight
+                  ? 'border-sky-600/35 bg-white/90 text-sky-800 hover:border-sky-600'
+                  : 'border-sky-400/30 bg-[#071022]/85 text-sky-200 hover:border-sky-400'}`}
+              >
+                <Compass className="size-3.5" />
+                <span className="hidden lg:inline">{t('Cockpit')}</span>
               </button>
 
               <RadarMiniMap
@@ -3784,6 +3847,18 @@ export default function Portfolio() {
               </button>
             </footer>
           </div>
+          {cockpitOpen && (
+            <CockpitEntrance
+              isLight={isLight}
+              isLaunching={cockpitLaunching}
+              onEnter={enterPortfolio}
+              onToggleTheme={handleToggleTheme}
+              onToggleLanguage={() => setLanguage(nextLanguage)}
+              soundFX={soundFX}
+              activeRegObj={currentRegionObj}
+              map={COCKPIT_MAP}
+            />
+          )}
           {panel && (
             <CockpitDialog titleId="portfolio-panel-title" onClose={() => setPanel(null)}>
               <div className="rounded-xl border border-sky-500/40 bg-[var(--bg)] p-4 sm:p-6">
