@@ -1042,57 +1042,37 @@ function useSoundFX() {
     try {
       stopFlightRef.current?.();
       const now = ctx.currentTime;
-      const duration = FLIGHT_DURATION_MS / 1000;
-      const end = now + duration;
-      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
-      const samples = buffer.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) {
-        samples[i] = Math.random() * 2 - 1;
-      }
-
-      const airflow = ctx.createBufferSource();
-      airflow.buffer = buffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(260, now);
-      filter.frequency.exponentialRampToValueAtTime(1150, now + duration * 0.47);
-      filter.frequency.exponentialRampToValueAtTime(200, end);
-
-      const engine = ctx.createOscillator();
-      engine.type = 'triangle';
-      engine.frequency.setValueAtTime(54, now);
-      engine.frequency.exponentialRampToValueAtTime(96, now + duration * 0.46);
-      engine.frequency.exponentialRampToValueAtTime(47, end);
-
-      const engineLevel = ctx.createGain();
-      engineLevel.gain.value = 0.48;
+      const end = now + FLIGHT_DURATION_MS / 1000;
       const output = ctx.createGain();
-      output.gain.setValueAtTime(0.0001, now);
-      output.gain.exponentialRampToValueAtTime(0.12, now + duration * 0.28);
-      output.gain.linearRampToValueAtTime(0.1, now + duration * 0.62);
-      output.gain.exponentialRampToValueAtTime(0.0001, end);
-
-      airflow.connect(filter).connect(output);
-      engine.connect(engineLevel).connect(output);
       output.connect(ctx.destination);
+
+      const notes = [392, 523.25].map((frequency, index) => {
+        const start = now + index * 0.18;
+        const tone = ctx.createOscillator();
+        const envelope = ctx.createGain();
+        tone.type = 'sine';
+        tone.frequency.value = frequency;
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(index === 0 ? 0.032 : 0.023, start + 0.12);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, end - 0.04);
+        tone.connect(envelope).connect(output);
+        tone.start(start);
+        tone.stop(end);
+        return tone;
+      });
 
       const stop = () => {
         const time = ctx.currentTime;
-        output.gain.cancelAndHoldAtTime(time);
         output.gain.setTargetAtTime(0, time, 0.008);
-        engine.stop(Math.min(time + 0.04, end));
-        airflow.stop(Math.min(time + 0.04, end));
+        for (const tone of notes) tone.stop(Math.min(time + 0.04, end));
         stopFlightRef.current = null;
       };
 
-      engine.onended = () => {
+      notes[1].onended = () => {
         output.disconnect();
         if (stopFlightRef.current === stop) stopFlightRef.current = null;
       };
       stopFlightRef.current = stop;
-      airflow.start(now);
-      engine.start(now);
-      engine.stop(end);
     } catch {}
   }, [soundEnabled, ensureContext]);
 
@@ -1345,7 +1325,7 @@ function RadarMiniMap({ activeRegion, previousRegion, headingDeg, flightProgress
         id="airspace-radar"
         className={`${
           radarOpen ? 'block mt-2' : 'hidden'
-        } w-[212px] rounded-xl border backdrop-blur-xl p-2.5 transition-colors duration-300 ${
+        } max-sm:absolute max-sm:right-0 max-sm:top-full max-sm:mt-14 w-[212px] rounded-xl border backdrop-blur-xl p-2.5 transition-colors duration-300 ${
           isLight
             ? 'border-sky-600/30 bg-white/90 shadow-[0_12px_36px_rgba(15,23,42,0.12)]'
             : 'border-sky-400/30 bg-[#071022]/90 shadow-[0_12px_40px_rgba(0,0,0,0.65)]'
@@ -1685,7 +1665,7 @@ function HomeRegion({ onNavigate, soundFX, isLight }) {
   return (
     <section
       onMouseMove={handleMouseMove}
-      className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(60px_0_52px)] px-5 sm:px-16 lg:px-24 pt-20 pb-20"
+      className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(80px_0_52px)] sm:max-lg:[clip-path:inset(105px_0_0)] px-5 sm:px-16 lg:px-24 pt-24 sm:pt-28 lg:pt-20 pb-20"
     >
       <div className="w-full max-w-6xl m-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
         {/* Left Hero Identity */}
@@ -1968,7 +1948,7 @@ function HomeRegion({ onNavigate, soundFX, isLight }) {
 function ServicesRegion({ onNavigate, soundFX, isLight }) {
   const { t } = useLanguage();
   return (
-    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(60px_0_52px)] px-5 sm:px-16 lg:px-24 pt-20 pb-20">
+    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(80px_0_52px)] sm:max-lg:[clip-path:inset(105px_0_0)] px-5 sm:px-16 lg:px-24 pt-24 sm:pt-28 lg:pt-20 pb-20">
       <div className="w-full max-w-6xl m-auto flex flex-col gap-3.5 sm:gap-4">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -2115,7 +2095,7 @@ function ProjectsRegion({ soundFX, isLight, openPanel }) {
   }, [selectedDomain]);
 
   return (
-    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(60px_0_52px)] px-5 sm:px-16 lg:px-24 pt-20 pb-20">
+    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(80px_0_52px)] sm:max-lg:[clip-path:inset(105px_0_0)] px-5 sm:px-16 lg:px-24 pt-24 sm:pt-28 lg:pt-20 pb-20">
       <div className="w-full max-w-6xl m-auto flex flex-col gap-3.5">
         {/* Top Header + Domain Filter Pills */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -2377,7 +2357,7 @@ function ExperienceRegion({ soundFX, isLight }) {
   ];
 
   return (
-    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(60px_0_52px)] px-5 sm:px-16 lg:px-24 pt-20 pb-20">
+    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(80px_0_52px)] sm:max-lg:[clip-path:inset(105px_0_0)] px-5 sm:px-16 lg:px-24 pt-24 sm:pt-28 lg:pt-20 pb-20">
       <div className="w-full max-w-6xl m-auto flex flex-col gap-3.5">
         {/* Header + Cockpit Dashboard Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -2587,7 +2567,7 @@ function AwardsRegion({ soundFX, isLight }) {
   const [inspectedAward, setInspectedAward] = useState(null);
 
   return (
-    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(60px_0_52px)] px-5 sm:px-16 lg:px-24 pt-20 pb-20">
+    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(80px_0_52px)] sm:max-lg:[clip-path:inset(105px_0_0)] px-5 sm:px-16 lg:px-24 pt-24 sm:pt-28 lg:pt-20 pb-20">
       <div className="w-full max-w-6xl m-auto flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
@@ -2787,7 +2767,7 @@ function ContactRegion({ soundFX, isLight }) {
   };
 
   return (
-    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(60px_0_52px)] px-5 sm:px-16 lg:px-24 pt-20 pb-20">
+    <section className="relative w-screen h-dvh overflow-y-auto overscroll-contain grid max-sm:[clip-path:inset(80px_0_52px)] sm:max-lg:[clip-path:inset(105px_0_0)] px-5 sm:px-16 lg:px-24 pt-24 sm:pt-28 lg:pt-20 pb-20">
       <div className="w-full max-w-6xl m-auto grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
         {/* Left Panel: ATC Status & Direct Frequencies */}
         <CockpitPanel data-no-drag="true" className="lg:col-span-5 p-5 flex flex-col justify-between">
@@ -3110,7 +3090,7 @@ export default function Portfolio() {
 
   useEffect(() => () => window.clearTimeout(launchTimer.current), []);
 
-  function enterPortfolio() {
+  function enterPortfolio(destination) {
     if (cockpitLaunching) return;
     try {
       window.sessionStorage.setItem(COCKPIT_ENTERED_KEY, 'true');
@@ -3119,6 +3099,7 @@ export default function Portfolio() {
     const finish = () => {
       setCockpitOpen(false);
       setCockpitLaunching(false);
+      if (destination === 'contact') navigateTo(destination);
       requestAnimationFrame(() => cockpitButton.current?.focus());
     };
     if (reducedMotionRef.current) {
@@ -3412,6 +3393,8 @@ export default function Portfolio() {
   };
 
   const currentRegionObj = REGIONS[activeRegion];
+  const onContactPage = activeRegion === 'contact';
+  const PageActionIcon = onContactPage ? Compass : Radio;
 
   // Camera world translation: interpolated along curved great-circle path + live drag offset
   const cameraTranslateX = `calc(${-cameraState.col * 100}vw + ${dragOffset.x}px)`;
@@ -3492,7 +3475,7 @@ export default function Portfolio() {
             {/* ==================================================================== */}
             <header
               data-no-drag="true"
-              className="pointer-events-none fixed top-3 left-3 sm:left-4 z-40 flex flex-col sm:flex-row items-start sm:items-center gap-2"
+              className="pointer-events-none fixed top-3 left-3 sm:left-4 z-40 flex flex-col lg:flex-row items-start lg:items-center gap-1 lg:gap-2"
             >
               <div
                 className={`pointer-events-auto flex items-center gap-1.5 sm:gap-2 rounded-xl border backdrop-blur-xl px-1.5 py-1 sm:px-3.5 sm:py-2 shadow-lg transition-colors duration-300 ${
@@ -3535,9 +3518,22 @@ export default function Portfolio() {
                 </div>
               </div>
 
+              <button
+                type="button"
+                onClick={() => navigateTo(onContactPage ? 'services' : 'contact')}
+                className={`pointer-events-auto max-[379px]:ml-10 flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold shadow-lg transition-colors ${
+                  isLight
+                    ? 'border-sky-700 bg-sky-700 text-white hover:bg-sky-800'
+                    : 'border-sky-300/60 bg-[#102B46] text-sky-100 hover:bg-sky-800'
+                }`}
+              >
+                <PageActionIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                {onContactPage ? t('Explore services') : t('Let’s talk about your project')}
+              </button>
+
               {/* Flight Transition Telemetry Indicator */}
               <div
-                className={`hidden xl:flex items-center gap-2 rounded-xl border backdrop-blur-md px-3 py-1.5 font-mono text-[10px] transition-colors ${
+                className={`hidden 2xl:flex items-center gap-2 rounded-xl border backdrop-blur-md px-3 py-1.5 font-mono text-[10px] transition-colors ${
                   isLight
                     ? 'border-sky-600/25 bg-white/85'
                     : 'border-sky-400/20 bg-[#071022]/75'
@@ -3851,7 +3847,8 @@ export default function Portfolio() {
             <CockpitEntrance
               isLight={isLight}
               isLaunching={cockpitLaunching}
-              onEnter={enterPortfolio}
+              onEnter={() => enterPortfolio()}
+              onContact={() => enterPortfolio('contact')}
               onToggleTheme={handleToggleTheme}
               onToggleLanguage={() => setLanguage(nextLanguage)}
               soundFX={soundFX}

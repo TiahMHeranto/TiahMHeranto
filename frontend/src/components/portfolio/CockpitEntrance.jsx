@@ -45,7 +45,7 @@ function useEngine(throttle, active, getAudioContext) {
 }
 
 export default function CockpitEntrance({
-  isLight, isLaunching, onEnter, onToggleTheme, onToggleLanguage, soundFX, activeRegObj, map,
+  isLight, isLaunching, onEnter, onContact, onToggleTheme, onToggleLanguage, soundFX, activeRegObj, map,
 }) {
   const { language, t } = useLanguage();
   const [yoke, setYoke] = useState(NEUTRAL);
@@ -290,6 +290,14 @@ export default function CockpitEntrance({
             <span className="font-bold text-slate-100">BOEING 787-9 FLIGHT DECK</span>
             <span className="hidden md:inline text-slate-400">// {PORTFOLIO_CONFIG.name}</span>
           </div>
+
+          <button
+            type="button"
+            onClick={onContact}
+            className="order-last rounded-lg border border-sky-300/60 bg-[#102B46] px-2.5 py-1.5 font-mono text-[10px] font-semibold text-sky-100 shadow-lg hover:bg-sky-800 lg:order-none"
+          >
+            {t('Let’s talk about your project')}
+          </button>
 
           <div className="flex items-center gap-2">
             <button

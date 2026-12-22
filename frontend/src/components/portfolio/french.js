@@ -43,6 +43,7 @@ export const french = {
   'Tell me about your idea': 'Parlez-moi de votre idée',
   'Inspect Flight Logs': 'Voir les projets',
   'Explore services': 'Explorer les services',
+  'Let’s talk about your project': 'Parlons de votre projet',
   'SYSTEMS': 'SYSTÈMES',
   'ALL NOMINAL': 'TOUT EST OPÉRATIONNEL',
   'DRAG / ARROWS': 'GLISSER / FLÈCHES',
